@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F1F5F9" id="meta-theme-color">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="pH Scout">
+  <meta name="description" content="Güvenli pH indikatör renk okuyucu, kimyager karakteri ve mağaza uygulaması.">
+  <title>pH Scout</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css?v=11">
+</head>
+<body>
+  <!-- Non-blocking floating notifications & token burst animations -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <div id="token-popup-layer" class="token-popup-layer" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       1. LOGIN & MANDATORY USERNAME SCREEN (Shown First!)
+       ========================================================= -->
+  <section id="auth-screen" class="auth-screen" aria-label="Giriş Ekranı">
+    <div class="auth-card">
+      <div class="auth-top-row">
+        <div class="auth-brand">
+          <img src="icon-192.png" alt="" class="auth-logo">
+          <span class="auth-brand-name">pH Scout</span>
+        </div>
+        <button id="auth-lang-toggle" class="mini-pill-btn" type="button">🇹🇷 TR / EN</button>
+      </div>
+
+      <!-- Step A: Email Login or Continue with Google -->
+      <div id="auth-step-login">
+        <p id="t-login-subtitle" class="auth-subtitle">
+          Cep telefonunla güvenli pH indikatör renk okuyucu ve kimyager dünyası.
+        </p>
+
+        <button id="google-login-btn" class="google-btn" type="button">
+          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span id="t-google-btn">Google ile Devam Et</span>
+        </button>
+
+        <div class="auth-divider"><span id="t-or-divider">veya</span></div>
+
+        <form id="email-login-form" class="auth-form">
+          <div class="field-group">
+            <label for="login-email-input" id="t-email-label">E-posta Adresi</label>
+            <input id="login-email-input" type="email" required placeholder="ornek@okul.edu.tr" autocomplete="email">
+          </div>
+          <div class="field-group">
+            <label for="login-pass-input" id="t-pass-label">Şifre</label>
+            <input id="login-pass-input" type="password" required minlength="4" placeholder="••••••••" autocomplete="current-password">
+          </div>
+          <button id="t-login-btn" class="primary-full-btn" type="submit">Giriş Yap / Kayıt Ol</button>
+        </form>
+      </div>
+
+      <!-- Step B: Mandatory Username Choice -->
+      <form id="auth-step-username" class="auth-form" hidden>
+        <h2 id="t-choose-username-title" class="auth-step-title">Kullanıcı Adını Seç</h2>
+        <p id="t-choose-username-desc" class="auth-subtitle">
+          Uygulamada görünecek benzersiz kimyager kullanıcı adını belirle:
+        </p>
+        <div class="field-group">
+          <input id="signup-username-input" type="text" maxlength="22" required placeholder="ör. kimyager_berk" autocomplete="nickname">
+          <span id="username-error-msg" class="error-msg" hidden>Lütfen en az 2 karakterli bir kullanıcı adı girin.</span>
+        </div>
+        <button id="t-start-exploring-btn" class="primary-full-btn" type="submit">Ana Sayfaya Geç 🚀</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Google Account Quick Picker Modal -->
+  <div id="google-picker-modal" class="modal-backdrop center-modal" role="dialog" aria-modal="true" hidden>
+    <div class="confirm-dialog google-picker-dialog">
+      <h2 id="t-google-picker-title" class="confirm-title">Google Hesabı Seçin</h2>
+      <div class="google-accounts-list">
+        <button type="button" class="google-acc-option" data-email="ogrenci@gmail.com">
+          <span class="acc-avatar">Ö</span>
+          <span id="t-google-acc-1">Öğrenci Hesabı (ogrenci@gmail.com)</span>
+        </button>
+        <button type="button" class="google-acc-option" data-email="bilimkulubu@gmail.com">
+          <span class="acc-avatar" style="background:#0284C7;">B</span>
+          <span id="t-google-acc-2">Bilim Kulübü (bilimkulubu@gmail.com)</span>
+        </button>
+        <div class="custom-google-box">
+          <input id="custom-google-email" type="email" placeholder="adiniz@gmail.com">
+          <button id="custom-google-go" type="button" class="equip-toggle-btn">→</button>
+        </div>
+      </div>
+      <button id="google-picker-cancel" class="btn-cancel" type="button" style="width:100%;margin-top:10px;">✕</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. MAIN APP SHELL (Opens to Main Page — Camera is OFF!)
+       ========================================================= -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- =======================================================
+         TAB 1: ANA SAYFA (Greeting + Scan Section Underneath)
+         ======================================================= -->
+    <main id="tab-home" class="tab-panel page-panel">
+      <div class="page-inner">
+        <!-- Time-Based Greeting Header + Daily Streak System Right Underneath -->
+        <header class="greeting-card">
+          <div class="greeting-top-split">
+            <div class="greeting-left">
+              <h1 id="home-greeting-text" class="greeting-title">İyi akşamlar, Kaşif 🌙</h1>
+              <p id="t-home-subtext" class="greeting-sub">Bugün hangi çözeltinin pH değerini keşfetmek istersin?</p>
+            </div>
+            <div class="greeting-right">
+              <div id="home-mini-avatar" class="home-mini-avatar" aria-hidden="true"></div>
+              <div class="home-token-badge">
+                <span aria-hidden="true">🪙</span>
+                <strong id="home-token-count">50</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily Streak Bar right under "İyi akşamlar, kullanıcı" -->
+          <div id="home-streak-bar" class="home-streak-bar" aria-label="Günlük giriş serisi">
+            <div class="streak-left">
+              <span class="streak-flame" aria-hidden="true">🔥</span>
+              <strong id="home-streak-label">1 Günlük Seri</strong>
+            </div>
+            <div id="home-streak-dots" class="streak-dots" aria-hidden="true">
+              <span class="streak-dot is-filled">1</span>
+              <span class="streak-dot">2</span>
+              <span class="streak-dot">3</span>
+            </div>
+            <span id="t-streak-goal" class="streak-goal-tag">Her 3 günde +50 🪙</span>
+          </div>
+        </header>
+
+        <!-- SCAN PART RIGHT UNDER THE GREETING (Camera does NOT open automatically!) -->
+        <section class="surface-card scan-section-card" aria-labelledby="t-scan-card-title">
+          <div class="scan-card-header">
+            <div>
+              <h2 id="t-scan-card-title" class="section-heading" style="margin-bottom:2px;">🔬 pH Renk Tarayıcı</h2>
+              <p id="t-scan-card-desc" class="muted-small">İndikatör kağıdını veya sıvısını kare hedefe ortala ve rengini oku.</p>
+            </div>
+          </div>
+
+          <div class="active-ind-bar">
+            <span>
+              <small id="t-active-ind-prefix">Aktif İndikatör:</small>
+              <strong id="home-active-ind-name">Üniversal İndikatör</strong>
+            </span>
+            <button id="change-ind-btn" class="mini-pill-btn" type="button">İndikatör Değiştir</button>
+          </div>
+
+          <!-- Camera Idle State (Shown first — Camera is OFF!) -->
+          <div id="scan-idle-box" class="scan-idle-box">
+            <div class="idle-reticle-illustration" aria-hidden="true">
+              <div class="mini-rainbow-strip"></div>
+            </div>
+            <button id="open-camera-btn" class="open-camera-cta" type="button">
+              📷 Kamerayı Aç ve Tara
+            </button>
+            <p id="camera-error-inline" class="error-msg" hidden></p>
+          </div>
+
+          <!-- Live Camera Scanner Box (Only turns on when user clicks Open Camera!) -->
+          <div id="scan-live-box" class="scan-live-box" hidden>
+            <video id="camera-video" class="camera-video" autoplay playsinline muted></video>
+            <div class="camera-tools-bar">
+              <button id="white-balance-btn" class="cam-tool-pill" type="button">📄 Beyaz Ayarı</button>
+              <button id="torch-btn" class="cam-tool-pill" type="button">🔦 El Feneri</button>
+              <button id="close-camera-btn" class="cam-tool-pill is-close" type="button">✕ Kapat</button>
+            </div>
+
+            <div class="target-stage">
+              <div id="target-box" class="target-box" role="img" aria-label="pH hedef karesi">
+                <span class="corner tl"></span>
+                <span class="corner tr"></span>
+                <span class="corner bl"></span>
+                <span class="corner br"></span>
+              </div>
+            </div>
+
+            <div class="camera-bottom">
+              <button id="scan-btn" class="scan-btn" type="button">Tara</button>
+              <p id="t-camera-safety-notice" class="camera-notice">
+                Yalnızca kamera tahmini. Bilinmeyen kimyasallara dokunmayın, koklamayın, tatmayın.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Daily Quests Card (3 Rotating Goals Every Day) -->
+        <section id="daily-quests-card" class="surface-card quests-card">
+          <div class="quests-header">
+            <div>
+              <h2 id="t-quests-title" class="section-heading" style="margin-bottom:2px;">🎯 Günlük Görevler</h2>
+              <p id="t-quests-subtitle" class="muted-small">Her gün yenilenen 3 görevi tamamla ve bonus jeton kazan!</p>
+            </div>
+          </div>
+          <div id="daily-quests-list" class="daily-quests-list"></div>
+        </section>
+
+        <!-- Daily Gift Box + Quick Lab Links -->
+        <button id="home-daily-gift-btn" class="daily-gift-card" type="button">
+          <span class="gift-box-emoji" aria-hidden="true">🎁</span>
+          <span class="daily-gift-text">
+            <strong id="home-gift-title">🎁 Günlük Hediye Kutusu Hazır!</strong>
+            <small id="home-gift-sub">Açmak için dokun (10–50 rastgele jeton)</small>
+          </span>
+        </button>
+
+        <div class="quick-links-pair">
+          <button id="open-discovery-btn-1" class="secondary-action-btn" type="button">
+            <span id="t-disc-btn-1">📖 Keşif Defteri</span> (<span id="discovery-count-badge">0/19</span>)
+          </button>
+          <button id="open-chart-btn-1" class="secondary-action-btn" type="button">
+            📊 Renk Tablosu
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- =======================================================
+         TAB 2: KONULAR (Asitler-Bazlar + 9. Sınıf Kimya Konu Anlatımı)
+         ======================================================= -->
+    <section id="tab-lessons" class="tab-panel page-panel" hidden>
+      <div class="page-inner">
+        <header class="lessons-hero-card">
+          <h1 id="t-lessons-main-title" class="page-main-heading" style="color:#FFF;">📚 Kimya Konu Anlatımı</h1>
+          <p id="t-lessons-subtitle" class="greeting-sub">Asitler-Bazlar ve 9. Sınıf Kimya temel üniteleri (MEB uyumlu özet).</p>
+        </header>
+
+        <div id="lessons-topic-pills" class="lessons-topic-pills"></div>
+        <article id="lesson-reader-card" class="surface-card lesson-reader-card"></article>
+
+        <!-- Mini 9th-Grade Chemistry Quiz -->
+        <section id="quiz-card" class="surface-card quiz-card">
+          <h2 id="t-quiz-title" class="section-heading" style="margin-bottom:4px;">🧠 Hızlı 9. Sınıf Kimya Quizi</h2>
+          <p id="t-quiz-desc" class="muted-small">Bilgini test et, doğru cevapla ve Günlük Görev + Rozet kazan!</p>
+          <p id="quiz-question-text" class="quiz-question-text"></p>
+          <div id="quiz-options-list" class="quiz-options-list"></div>
+          <button id="quiz-next-btn" class="secondary-action-btn" type="button" style="width:100%;margin-top:8px;">Sonraki Soru →</button>
+        </section>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 3: TABLO (İnteraktif Periyodik Tablo)
+         ======================================================= -->
+    <section id="tab-table" class="tab-panel page-panel" hidden>
+      <div class="page-inner table-page-inner">
+        <header class="table-hero-card">
+          <h1 id="t-table-main-title" class="page-main-heading" style="color:#FFF;">⚛️ İnteraktif Periyodik Tablo</h1>
+          <p id="t-table-subtitle" class="greeting-sub">Atom numarasını, türünü, rengini ve güvenlik uyarısını görmek için bir elemente dokun.</p>
+        </header>
+
+        <div id="table-legend" class="table-legend"></div>
+
+        <div class="surface-card table-scroll-card">
+          <div id="periodic-table-grid" class="periodic-table-grid" role="grid" aria-label="Periyodik Tablo"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 4: SIRALAMA (Kullanıcı Tarama Yarışması / Leaderboard)
+         ======================================================= -->
+    <section id="tab-leaderboard" class="tab-panel page-panel" hidden>
+      <div class="page-inner">
+        <header class="leaderboard-hero-card">
+          <div class="leaderboard-top-bar">
+            <h1 id="t-leaderboard-main-title" class="page-main-heading" style="color:#FFF;">🏆 Tarama Sıralaması</h1>
+            <button id="leaderboard-refresh-btn" class="mini-pill-btn lb-refresh-btn" type="button">🔄 Yenile</button>
+          </div>
+          <p id="t-leaderboard-subtitle" class="greeting-sub">En çok geçerli pH taraması yapan kimyagerler zirvede!</p>
+          <div class="lb-meta-pills">
+            <div id="leaderboard-your-rank" class="your-rank-pill">Senin Sıran: #1 · 0 Tarama</div>
+            <span id="leaderboard-status-pill" class="lb-status-pill">📶 Yerel / Çevrimdışı Sıralama</span>
+          </div>
+          <p id="leaderboard-next-hint" class="next-rank-hint"></p>
+        </header>
+
+        <div id="leaderboard-podium" class="leaderboard-podium"></div>
+
+        <div class="surface-card">
+          <div id="leaderboard-list" class="leaderboard-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 4: KARAKTER (Tokens -> Enhanced Human Character -> Shop!)
+         ======================================================= -->
+    <section id="tab-character" class="tab-panel page-panel" hidden>
+      <div class="page-inner">
+        <!-- 1. How Many Tokens They Have + Level -->
+        <header class="stats-card">
+          <div class="stats-top-row">
+            <div class="stat-pill">
+              <span aria-hidden="true">🪙</span>
+              <div>
+                <span id="t-tokens-label" class="stat-label">Jetonların</span>
+                <strong id="char-token-count">50</strong>
+              </div>
+            </div>
+            <div class="stat-pill">
+              <span aria-hidden="true">🔬</span>
+              <div>
+                <span id="t-scans-label" class="stat-label">Tarama</span>
+                <strong id="char-scan-count">0</strong>
+              </div>
+            </div>
+            <div class="stat-pill">
+              <span aria-hidden="true">⭐</span>
+              <div>
+                <span class="stat-label"><span id="t-level-label">Seviye</span> <span id="char-level-num">1</span></span>
+                <strong id="char-level-title">Çırak Kaşif</strong>
+              </div>
+            </div>
+          </div>
+          <div class="level-bar-wrap">
+            <div class="level-bar-track">
+              <div id="char-level-fill" class="level-bar-fill" style="width: 10%;"></div>
+            </div>
+            <span id="char-level-next" class="level-bar-caption">50 / 500 toplam jeton</span>
+          </div>
+        </header>
+
+        <!-- 2. Their Character & Appearance Customizer -->
+        <div class="surface-card">
+          <div class="character-stage-header">
+            <h2 id="t-character-section-title" class="section-heading" style="margin:0;">🧑‍🔬 Kimyager Karakterin</h2>
+            <button id="avatar-zoom-btn" class="avatar-zoom-btn" type="button">🔍 Yüz Yakın</button>
+          </div>
+          <div id="avatar-main-svg" class="avatar-svg-stage" role="img" aria-label="Kimyager karakterin"></div>
+          <div class="character-username-tag">@<span id="char-username-display">kullanici</span></div>
+
+          <hr class="card-divider">
+
+          <div class="customize-header-row">
+            <h3 id="t-customize-title" class="sub-heading" style="margin:0;">Görünümü Özelleştir</h3>
+            <button id="randomize-avatar-btn" class="randomize-avatar-btn" type="button">🎲 Rastgele</button>
+          </div>
+
+          <div class="cust-subtabs" role="tablist" aria-label="Karakter kategorileri">
+            <button id="cust-tab-face" class="cust-subtab-btn is-active" type="button" data-cust-panel="face">Yüz</button>
+            <button id="cust-tab-hair" class="cust-subtab-btn" type="button" data-cust-panel="hair">Saç</button>
+            <button id="cust-tab-makeup" class="cust-subtab-btn" type="button" data-cust-panel="makeup">Makyaj</button>
+            <button id="cust-tab-style" class="cust-subtab-btn" type="button" data-cust-panel="style">Stil</button>
+          </div>
+
+          <!-- Panel 1: Face & Identity -->
+          <div id="cust-panel-face" class="cust-panel">
+            <div class="control-group">
+              <span id="t-gender-label" class="control-label">Cinsiyet Seçimi</span>
+              <div class="chip-button-row">
+                <button id="gender-female-btn" class="style-chip-btn" type="button">👩 Kadın</button>
+                <button id="gender-male-btn" class="style-chip-btn is-selected" type="button">👨 Erkek</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <span id="t-skin-label" class="control-label">Ten Rengi</span>
+              <div id="skin-tone-options" class="swatch-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-face-shape-label" class="control-label">Yüz Şekli</span>
+              <div id="face-shape-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-eye-shape-label" class="control-label">Göz Şekli</span>
+              <div id="eye-shape-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-eye-label" class="control-label">Göz Rengi</span>
+              <div id="eye-style-options" class="swatch-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-eyebrow-label" class="control-label">Kaş Şekli</span>
+              <div id="eyebrow-style-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-mouth-style-label" class="control-label">İfade &amp; Dudak Şekli</span>
+              <div id="mouth-style-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-facial-extra-label" class="control-label">Piercing &amp; Yüz Detayı</span>
+              <div id="facial-extra-options" class="chip-button-row"></div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Hair -->
+          <div id="cust-panel-hair" class="cust-panel" hidden>
+            <div class="control-group">
+              <span id="t-hair-style-label" class="control-label">Saç Modeli</span>
+              <div id="hair-style-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-hair-color-label" class="control-label">Saç Rengi</span>
+              <div id="hair-color-options" class="swatch-button-row"></div>
+            </div>
+          </div>
+
+          <!-- Panel 3: Makeup Studio -->
+          <div id="cust-panel-makeup" class="cust-panel" hidden>
+            <div class="control-group">
+              <span id="t-lashes-label" class="control-label">Kirpik Stili</span>
+              <div id="lash-style-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-eyeliner-label" class="control-label">Eyeliner / Göz Kalemi</span>
+              <div id="eyeliner-style-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-eyeshadow-label" class="control-label">Göz Farı</span>
+              <div id="eyeshadow-color-options" class="swatch-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-lip-color-label" class="control-label">Ruj &amp; Dudak Rengi</span>
+              <div id="lip-color-options" class="swatch-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-blush-style-label" class="control-label">Allık &amp; Yanak Işıltısı</span>
+              <div id="blush-style-options" class="chip-button-row"></div>
+            </div>
+          </div>
+
+          <!-- Panel 4: Style & Outfit Colors -->
+          <div id="cust-panel-style" class="cust-panel" hidden>
+            <div class="control-group">
+              <span id="t-outfit-style-label" class="control-label">Üst Kıyafet Stili</span>
+              <div id="outfit-style-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-head-acc-label" class="control-label">Şapka &amp; Saç Aksesuarı</span>
+              <div id="head-acc-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-glasses-label" class="control-label">Gözlük</span>
+              <div id="glasses-style-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-neck-acc-label" class="control-label">Boyun Aksesuarı</span>
+              <div id="neck-acc-options" class="chip-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-shirt-color-label" class="control-label">Üst Rengi</span>
+              <div id="shirt-color-options" class="swatch-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-pants-color-label" class="control-label">Pantolon Rengi</span>
+              <div id="pants-color-options" class="swatch-button-row"></div>
+            </div>
+            <div class="control-group">
+              <span id="t-shoe-color-label" class="control-label">Ayakkabı Rengi</span>
+              <div id="shoe-color-options" class="swatch-button-row"></div>
+            </div>
+          </div>
+
+          <hr class="card-divider">
+
+          <h3 id="t-owned-gear-title" class="sub-heading">Sahip Olduğun Kıyafetler</h3>
+          <div id="owned-items-list" class="owned-items-list"></div>
+        </div>
+
+        <!-- 3. Costume & Gear Shop RIGHT UNDER THE CHARACTER -->
+        <div class="surface-card">
+          <div class="shop-section-header">
+            <div>
+              <h2 id="t-shop-section-title" class="section-heading" style="margin-bottom:4px;">🛍️ Kostüm ve Ekipman Mağazası</h2>
+              <p id="t-shop-section-desc" class="muted-small">Kazandığın jetonlarla karakterine yeni laboratuvar kostümleri ve ekipmanlar al!</p>
+            </div>
+            <div class="shop-inline-balance">
+              <span>🪙</span>
+              <strong id="shop-token-count">50</strong>
+            </div>
+          </div>
+
+          <div id="shop-items-grid" class="shop-items-grid"></div>
+        </div>
+
+        <!-- Badges & Achievements Showcase -->
+        <div class="surface-card">
+          <h2 id="t-badges-title" class="section-heading" style="margin-bottom:3px;">🏅 Rozet Koleksiyonu</h2>
+          <p id="t-badges-subtitle" class="muted-small" style="margin-bottom:12px;">Başarılarını topla ve profilinde sergile!</p>
+          <div id="badges-grid" class="badges-grid"></div>
+        </div>
+
+        <!-- Lab Milestones -->
+        <div class="surface-card">
+          <h2 id="t-milestones-title" class="section-heading">Laboratuvar Hedefleri</h2>
+          <div id="milestones-list" class="milestones-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         TAB 6: AYARLAR (Sub-tab 1: Ayarlar | Sub-tab 2: Geçmiş Taramalar)
+         ======================================================= -->
+    <section id="tab-settings" class="tab-panel page-panel" hidden>
+      <div class="page-inner">
+        <h1 id="t-settings-title" class="page-main-heading">⚙️ Ayarlar</h1>
+
+        <!-- 2 Sub-tabs inside Settings -->
+        <div class="segmented-tabs" role="tablist">
+          <button id="settings-subtab-btn-general" class="segmented-tab-btn is-active" type="button" role="tab">⚙️ Ayarlar</button>
+          <button id="settings-subtab-btn-history" class="segmented-tab-btn" type="button" role="tab">📋 Geçmiş Taramalar</button>
+        </div>
+
+        <!-- Sub-tab 1: General Settings -->
+        <div id="settings-pane-general" class="settings-pane">
+
+        <!-- Appearance: Light/Dark Theme + Choose Language -->
+        <div class="surface-card">
+          <h2 id="t-appearance-card-title" class="section-heading">🎨 Görünüm ve Dil</h2>
+
+          <div class="control-group">
+            <span id="t-theme-label" class="control-label">Tema Modu</span>
+            <div class="chip-button-row">
+              <button id="theme-light-btn" class="style-chip-btn is-selected" type="button">☀️ Açık Tema</button>
+              <button id="theme-dark-btn" class="style-chip-btn" type="button">🌙 Koyu Tema</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span id="t-language-label" class="control-label">Uygulama Dili (Language)</span>
+            <div class="chip-button-row">
+              <button id="lang-tr-btn" class="style-chip-btn is-selected" type="button">🇹🇷 Türkçe</button>
+              <button id="lang-en-btn" class="style-chip-btn" type="button">🇬🇧 English</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span id="t-vibration-label" class="control-label">Tehlike Titreşim Uyarısı</span>
+            <div class="chip-button-row">
+              <button id="vib-on-btn" class="style-chip-btn is-selected" type="button">Açık</button>
+              <button id="vib-off-btn" class="style-chip-btn" type="button">Kapalı</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="settings-ind-select" id="t-default-ind-label" class="control-label">Varsayılan pH İndikatörü</label>
+            <select id="settings-ind-select" class="lab-select"></select>
+          </div>
+        </div>
+
+        <!-- Morning Notifications Card -->
+        <div class="surface-card">
+          <h2 id="t-notif-card-title" class="section-heading">🔔 Sabah Bildirimleri</h2>
+          <p id="t-notif-card-desc" class="muted-small">Her sabah sana "Günaydın kullanıcı, taramaya hazır mısın?" hatırlatması gönderir.</p>
+          <div class="stack-buttons" style="margin-top:10px;">
+            <button id="toggle-notif-btn" class="primary-full-btn" type="button">🔔 Bildirimleri Aç</button>
+            <button id="test-morning-notif-btn" class="secondary-action-btn" type="button">✨ Örnek Sabah Bildirimi Gönder</button>
+          </div>
+        </div>
+
+        <!-- Rate the Site -->
+        <div class="surface-card">
+          <h2 id="t-rate-card-title" class="section-heading">⭐ Uygulamayı Değerlendir</h2>
+          <p id="t-rate-card-desc" class="muted-small">pH Scout deneyimini puanla ve görüşünü paylaş:</p>
+
+          <div id="star-rating-row" class="star-rating-row" role="radiogroup" aria-label="Puan ver">
+            <button type="button" class="star-btn" data-star="1">★</button>
+            <button type="button" class="star-btn" data-star="2">★</button>
+            <button type="button" class="star-btn" data-star="3">★</button>
+            <button type="button" class="star-btn" data-star="4">★</button>
+            <button type="button" class="star-btn" data-star="5">★</button>
+          </div>
+
+          <textarea id="rate-comment-input" class="lab-textarea" rows="2" placeholder="Uygulama hakkında ne düşünüyorsun? (İsteğe bağlı)"></textarea>
+          <button id="submit-rating-btn" class="primary-full-btn" type="button" style="margin-top:8px;">Değerlendirmeyi Gönder</button>
+          <p id="rating-saved-msg" class="rating-saved-msg" hidden></p>
+        </div>
+
+        <!-- Account Info & Change Username -->
+        <div class="surface-card">
+          <h2 id="t-account-card-title" class="section-heading">👤 Hesap Bilgileri</h2>
+          <p class="muted-small">
+            <span id="t-logged-in-as">Giriş yapılan hesap:</span>
+            <strong id="settings-email-display">ogrenci@gmail.com</strong>
+          </p>
+
+          <div class="control-group" style="margin-top:10px;">
+            <label for="settings-username-input" id="t-change-username-label" class="control-label">Kullanıcı Adını Güncelle</label>
+            <div class="inline-input-row">
+              <input id="settings-username-input" type="text" maxlength="22" class="lab-input">
+              <button id="save-username-btn" class="equip-toggle-btn" type="button">Kaydet</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lab Guides & Log Out -->
+        <div class="surface-card">
+          <h2 id="t-more-tools-title" class="section-heading">📚 Laboratuvar Rehberi ve Veri</h2>
+          <div class="stack-buttons">
+            <button id="open-chart-btn-3" class="secondary-action-btn" type="button">📊 Renk Tablosu</button>
+            <button id="open-discovery-btn-3" class="secondary-action-btn" type="button">📖 Keşif Defteri</button>
+            <button id="open-safety-guide-btn" class="secondary-action-btn" type="button">🛡️ Laboratuvar Güvenlik Kuralları</button>
+          </div>
+
+          <button id="logout-btn" class="logout-btn" type="button">🚪 Çıkış Yap</button>
+        </div>
+        </div>
+
+        <!-- Sub-tab 2: Past Scans History -->
+        <div id="settings-pane-history" class="settings-pane" hidden>
+          <div class="surface-card">
+            <h2 id="t-history-title" class="section-heading" style="margin-bottom:4px;">📋 Geçmiş Taramalarım</h2>
+            <p id="t-history-subtitle" class="muted-small">Yaptığın tüm pH taramalarını, değerlerini ve asidik/bazik durumunu buradan incele.</p>
+
+            <div class="history-summary-grid">
+              <div class="history-stat-box">
+                <span id="t-hist-total">Toplam</span>
+                <strong id="hist-count-total">0</strong>
+              </div>
+              <div class="history-stat-box is-acid">
+                <span id="t-hist-acid">Asidik</span>
+                <strong id="hist-count-acid">0</strong>
+              </div>
+              <div class="history-stat-box is-base">
+                <span id="t-hist-base">Bazik</span>
+                <strong id="hist-count-base">0</strong>
+              </div>
+              <div class="history-stat-box is-neutral">
+                <span id="t-hist-neutral">Nötr</span>
+                <strong id="hist-count-neutral">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div id="scan-history-list" class="scan-history-list"></div>
+          <button id="clear-history-btn" class="secondary-action-btn" type="button" hidden>🗑️ Geçmişi Temizle</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================
+         BOTTOM 6-TAB BAR (Ana Sayfa | Konular | Tablo | Sıralama | Karakter | Ayarlar)
+         ======================================================= -->
+    <nav id="bottom-tabs" class="bottom-tabs tabs-6" aria-label="Ana menü">
+      <button class="tab-btn is-active" data-tab="home" type="button">
+        <span class="tab-icon" aria-hidden="true">🏠</span>
+        <span id="t-tab-home" class="tab-label">Ana Sayfa</span>
+        <span id="home-gift-dot" class="tab-dot" hidden></span>
+      </button>
+      <button class="tab-btn" data-tab="lessons" type="button">
+        <span class="tab-icon" aria-hidden="true">📚</span>
+        <span id="t-tab-lessons" class="tab-label">Konular</span>
+      </button>
+      <button class="tab-btn" data-tab="table" type="button">
+        <span class="tab-icon" aria-hidden="true">⚛️</span>
+        <span id="t-tab-table" class="tab-label">Tablo</span>
+      </button>
+      <button class="tab-btn" data-tab="leaderboard" type="button">
+        <span class="tab-icon" aria-hidden="true">🏆</span>
+        <span id="t-tab-leaderboard" class="tab-label">Sıralama</span>
+      </button>
+      <button class="tab-btn" data-tab="character" type="button">
+        <span class="tab-icon" aria-hidden="true">🧑‍🔬</span>
+        <span id="t-tab-character" class="tab-label">Karakter</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" type="button">
+        <span class="tab-icon" aria-hidden="true">⚙️</span>
+        <span id="t-tab-settings" class="tab-label">Ayarlar</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       RESULT SCREEN (0–14 Scale, Similar Substances, Safety)
+       ========================================================= -->
+  <section id="result-screen" class="result-screen" aria-live="polite" hidden>
+    <div class="result-inner">
+      <div id="warning-banner" class="warning-banner" role="alert">
+        <div class="warning-header">
+          <span id="warning-icon" class="warning-icon" aria-hidden="true">✔</span>
+          <div class="warning-titles">
+            <h2 id="warning-title" class="warning-title">Nötr</h2>
+            <p id="warning-subtitle" class="warning-subtitle"></p>
+          </div>
+        </div>
+        <ul id="warning-list" class="warning-list" hidden></ul>
+
+        <div id="safety-badge-box" class="safety-badge-box" hidden>
+          <div class="safety-badge-info">
+            <span class="safety-badge-icon" aria-hidden="true">🛡️</span>
+            <div>
+              <strong id="t-safety-badge-title">Güvenlik Rozeti</strong>
+              <p id="t-safety-badge-desc">Tehlikeli pH değerleri için tarama puanı verilmez. Güvenlik kurallarını okuduğunuzu onaylayın:</p>
+            </div>
+          </div>
+          <button id="claim-safety-badge-btn" class="safety-badge-btn" type="button">
+            Güvenlik uyarılarını okudum (+20 🪙)
+          </button>
+        </div>
+      </div>
+
+      <div id="scan-reward-banner" class="scan-reward-banner" hidden></div>
+
+      <div class="surface-card readout-card">
+        <div class="readout-top-split">
+          <div class="readout-left">
+            <div id="ph-range-text" class="ph-range-text">pH 6–8</div>
+            <div id="ph-class-badge" class="ph-class-badge">
+              <span id="ph-class-icon" aria-hidden="true">⚖</span>
+              <span id="ph-class-label">Nötr</span>
+            </div>
+
+            <div class="color-comparison">
+              <div class="swatch-row">
+                <div id="detected-swatch" class="color-swatch"></div>
+                <div class="swatch-meta">
+                  <span id="t-detected-label" class="swatch-caption">Algılanan Renk</span>
+                  <strong id="detected-color-name" class="swatch-value">Yeşil</strong>
+                </div>
+              </div>
+              <div id="ref-swatch-row" class="swatch-row">
+                <div id="reference-swatch" class="color-swatch"></div>
+                <div class="swatch-meta">
+                  <span id="ref-caption" class="swatch-caption">Referans Tablo</span>
+                  <strong id="reference-color-name" class="swatch-value">Yeşil</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-avatar-box">
+            <div id="result-avatar-svg" class="result-avatar-svg" aria-hidden="true"></div>
+            <span id="result-avatar-mood" class="result-avatar-mood">Dengeli!</span>
+          </div>
+        </div>
+
+        <div id="ph-scale-section" class="ph-scale-section">
+          <div class="ph-zones-header" aria-hidden="true">
+            <span id="t-zone-acid" class="zone-acid">◀ ASİT</span>
+            <span id="t-zone-neutral" class="zone-neutral">NÖTR</span>
+            <span id="t-zone-base" class="zone-base">BAZ ▶</span>
+          </div>
+
+          <div class="ph-scale-track-area">
+            <div id="scale-marker" class="scale-marker" style="left: 50%;">
+              <span id="scale-marker-tag" class="scale-marker-tag">pH 6–8</span>
+              <span class="scale-marker-arrow" aria-hidden="true">▼</span>
+              <span class="scale-marker-ring"></span>
+            </div>
+            <div class="ph-scale-bar"></div>
+            <div id="scale-substance-pins" class="scale-substance-pins" aria-hidden="true"></div>
+          </div>
+
+          <div class="ph-scale-numbers" aria-hidden="true">
+            <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span class="num-7">7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span>
+          </div>
+        </div>
+
+        <div id="similar-section" class="similar-section">
+          <div class="similar-header">
+            <h3 id="t-similar-title" class="similar-title">Benzer pH Değerine Sahip Maddeler:</h3>
+            <button id="open-discovery-btn-2" class="inline-link-btn" type="button">📖 Keşif Defteri</button>
+          </div>
+          <div id="similar-list" class="similar-list"></div>
+          <p id="t-similar-disclaimer" class="similar-disclaimer">⚠️ Benzer pH değeri, aynı madde olduğu anlamına GELMEZ.</p>
+        </div>
+
+        <p class="estimate-footnote">
+          <span id="t-estimate-footnote">Yalnızca tahmindir (yaklaşık ±1 pH yanılma payı).</span>
+          <span id="active-indicator-note" class="active-indicator-note"></span>
+          <button id="open-chart-btn-2" class="inline-link-btn" type="button">📊 Renk Tablosu</button>
+        </p>
+      </div>
+
+      <div class="result-bottom-actions">
+        <button id="scan-again-btn" class="scan-again-btn" type="button">Tekrar Tara</button>
+        <button id="back-to-home-btn" class="secondary-action-btn" type="button">Ana Sayfaya Dön</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Indicator Selector Modal -->
+  <div id="indicator-modal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="t-ind-modal-title">🧪 pH İndikatörü Seç</h2>
+        <button id="indicator-modal-close" class="modal-close-btn" type="button">✕</button>
+      </div>
+      <div id="indicator-options" class="indicator-options"></div>
+    </div>
+  </div>
+
+  <!-- Reference Chart Modal -->
+  <div id="reference-modal" class="modal-backdrop full-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal-sheet full-sheet">
+      <div class="modal-header">
+        <h2 id="t-ref-modal-title">📊 pH İndikatör Renk Tablosu</h2>
+        <button id="reference-close" class="modal-close-btn" type="button">✕</button>
+      </div>
+      <p id="t-ref-modal-lead" class="modal-lead"></p>
+      <div id="reference-chart-content" class="reference-chart-content"></div>
+    </div>
+  </div>
+
+  <!-- Discovery Book Modal -->
+  <div id="discovery-modal" class="modal-backdrop full-modal" role="dialog" aria-modal="true" hidden>
+    <div class="modal-sheet full-sheet">
+      <div class="modal-header">
+        <h2 id="t-disc-modal-title">📖 Keşif Defteri</h2>
+        <button id="discovery-close" class="modal-close-btn" type="button">✕</button>
+      </div>
+      <p id="t-disc-modal-lead" class="modal-lead"></p>
+      <div id="discovery-book-list" class="discovery-book-list"></div>
+    </div>
+  </div>
+
+  <!-- Safety Guide Modal -->
+  <div id="safety-guide-modal" class="modal-backdrop" role="dialog" aria-modal="true" hidden>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="t-safety-guide-title">🛡️ Laboratuvar Güvenlik Kuralları</h2>
+        <button id="safety-guide-close" class="modal-close-btn" type="button">✕</button>
+      </div>
+      <ul id="safety-guide-list" class="safety-guide-list"></ul>
+    </div>
+  </div>
+
+  <!-- Periodic Element Detail Modal -->
+  <div id="element-modal" class="modal-backdrop center-modal" role="dialog" aria-modal="true" hidden>
+    <div class="confirm-dialog element-detail-dialog">
+      <button id="element-modal-close" class="modal-close-btn element-close-x" type="button" aria-label="Kapat">✕</button>
+      <div id="el-modal-image" class="el-modal-image"></div>
+      <h2 id="el-modal-name" class="el-modal-name">Hidrojen (H)</h2>
+      <div class="el-info-grid">
+        <div class="el-info-box">
+          <span id="t-el-atomic-num">Atom Numarası</span>
+          <strong id="el-modal-z">1</strong>
+        </div>
+        <div class="el-info-box">
+          <span id="t-el-type-label">Element Türü</span>
+          <strong id="el-modal-type">Ametal</strong>
+        </div>
+        <div class="el-info-box el-info-full">
+          <span id="t-el-color-label">Doğal Rengi</span>
+          <div class="el-color-row">
+            <span id="el-modal-color-swatch" class="el-color-swatch"></span>
+            <strong id="el-modal-color-name">Renksiz gaz</strong>
+          </div>
+        </div>
+      </div>
+      <div class="el-caution-box">
+        <strong id="t-el-caution-label">⚠️ Dikkat!</strong>
+        <p id="el-modal-caution"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Purchase Confirm Modal -->
+  <div id="buy-confirm-modal" class="modal-backdrop center-modal" role="dialog" aria-modal="true" hidden>
+    <div class="confirm-dialog">
+      <div id="buy-confirm-preview" class="confirm-preview"></div>
+      <h2 id="buy-confirm-title" class="confirm-title">Satın Al?</h2>
+      <p id="buy-confirm-desc" class="confirm-desc"></p>
+      <div class="confirm-actions">
+        <button id="buy-cancel-btn" class="btn-cancel" type="button">Vazgeç</button>
+        <button id="buy-confirm-btn" class="btn-confirm" type="button">Satın Al</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="sample-canvas" width="64" height="64" hidden></canvas>
+
+  <script src="data.js?v=11"></script>
+  <script src="app.js?v=11"></script>
+</body>
+</html>
